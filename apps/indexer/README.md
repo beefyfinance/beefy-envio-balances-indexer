@@ -1,13 +1,13 @@
 # Beefy raw-events indexer
 
-An [Envio HyperIndex](https://docs.envio.dev) 3.19 indexer that records raw on-chain facts about Beefy products on
+An [Envio HyperIndex](https://docs.envio.dev) 3.20 indexer that records raw on-chain facts about Beefy products on
 23 EVM chains: share transfers and running balances, boost stakes, CLM deposits / withdrawals and pool state, rewards,
 harvests, fees, pauses and swapper routes, plus a registry of Beefy contracts with their on-chain links and token
 metadata. Amounts are raw integers; prices, positions and PnL are computed downstream.
 
 - [docs/architecture.md](../../docs/architecture.md): entity model, allowed eth_calls, deployment, the timeline and its
   prices, versions, the public API.
-- [docs/envio-notes.md](../../docs/envio-notes.md): Envio 3.19 gotchas and the settings we rely on, RPC cost model.
+- [docs/envio-notes.md](../../docs/envio-notes.md): Envio 3.20 gotchas and the settings we rely on, RPC cost model.
 - `schema.graphql`: the tables.
 
 ## Quick start

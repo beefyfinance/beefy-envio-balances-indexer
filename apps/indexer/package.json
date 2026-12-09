@@ -23,7 +23,7 @@
   "dependencies": {
     "@beefyfinance/blockchain-addressbook": "0.62.14",
     "commander": "15.0.0",
-    "envio": "3.19.0",
+    "envio": "3.20.0",
     "remeda": "2.53.0",
     "viem": "2.57.10",
     "zod": "4.6.7"

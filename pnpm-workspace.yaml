@@ -29,6 +29,14 @@ overrides:
 
 # Supply chain
 minimumReleaseAge: 10080 # 1 week
+# Exceptions, exact versions only, to drop once they are a week old. envio 3.20.0 (2026-12-03): 2-5x cheaper at the head.
+minimumReleaseAgeExclude:
+  - envio@3.20.0
+  - envio-darwin-arm64@3.20.0
+  - envio-darwin-x64@3.20.0
+  - envio-linux-arm64@3.20.0
+  - envio-linux-x64@3.20.0
+  - envio-linux-x64-musl@3.20.0
 trustPolicy: no-downgrade
 trustPolicyExclude: []
 blockExoticSubdeps: true

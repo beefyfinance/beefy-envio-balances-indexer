@@ -7,7 +7,7 @@ a formula never forces a reindex.
 
 ```
 apps/
-  indexer/          @beefy/indexer          Envio HyperIndex 3.19 indexer (events → ClickHouse, state → Postgres)
+  indexer/          @beefy/indexer          Envio HyperIndex 3.20 indexer (events → ClickHouse, state → Postgres)
   worker/           @beefy/worker           Background jobs: a small scheduler plus jobs
   api/              @beefy/api              Read API over ClickHouse: Hono + zod-openapi. GET /v1/users/{address}/timeline
                                             (cached, rate limited, single-flight), /healthz, /openapi.json

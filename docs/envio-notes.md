@@ -1,6 +1,7 @@
 # Envio notes
 
-What you need when working on this indexer: `envio@3.19.0`'s gotchas and the settings we rely on. For everything else
+What you need when working on this indexer: `envio@3.20.0`'s gotchas and the settings we rely on (checked against 3.19.0;
+3.20.0 changes fetching at the head and adds partial indexes). For everything else
 use [docs.envio.dev](https://docs.envio.dev). Where docs and package disagree the package wins: read
 `node_modules/envio/src/*.res` (`pkg/` below), `index.d.ts`, `evm.schema.json` and the generated `.envio/types.d.ts`.
 Since 3.15 storage (Postgres and ClickHouse SQL) and logging run in the native addon (`envio-<platform>/envio.node`):
