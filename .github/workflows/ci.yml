@@ -36,6 +36,41 @@ jobs:
         env:
           RPC_FIXTURES: replay
 
+  # Envio Cloud builds apps/indexer on its own: only that folder, no workspace, no lockfile (every dependency resolves
+  # afresh), pnpm 10.32 and Node 24+. Build it the same way, so a `workspace:` or `catalog:` dependency, or code imported
+  # from outside the folder, fails here rather than on deploy.
+  envio-cloud-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BUILD_DIR: ${{ github.workspace }}/../envio-build
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Copy the indexer out of the workspace
+        run: |
+          mkdir -p "$BUILD_DIR"
+          git archive HEAD apps/indexer | tar -x -C "$BUILD_DIR"
+      - name: Install as Envio Cloud does
+        working-directory: ${{ env.BUILD_DIR }}/apps/indexer
+        run: npx --yes pnpm@10.32.0 install --ignore-workspace
+      # codegen interpolates the ENVIO_RPC_URL_<chainId> of config.yaml: the public ones of .env.example
+      - name: Codegen, typecheck and unit tests
+        working-directory: ${{ env.BUILD_DIR }}/apps/indexer
+        env:
+          RPC_FIXTURES: replay
+        run: |
+          set -a
+          . ./.env.example
+          set +a
+          npx envio codegen
+          npx tsc --noEmit
+          npx vitest run
+
   integration:
     runs-on: ubuntu-latest
     timeout-minutes: 20
