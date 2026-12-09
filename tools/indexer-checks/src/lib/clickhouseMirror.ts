@@ -1,6 +1,6 @@
 /**
  * Copies, for one chain, the entity tables a Postgres schema does not hold from Envio's ClickHouse sink into a scratch
- * Postgres schema, so that checks written in Postgres SQL (scripts/correctness.ts) read them as if Envio had stored
+ * Postgres schema, so that checks written in Postgres SQL (src/correctness.ts) read them as if Envio had stored
  * them there.
  *
  * Since the storage split (`@storage` in schema.graphql), TimelineEvent, ContractLink and the event tables live in

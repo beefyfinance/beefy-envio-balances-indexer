@@ -1,5 +1,5 @@
 /**
- * Configuration of the scripts (scripts/*.ts, scripts/integrity/*): the only module of the scripts that reads
+ * Configuration of the scripts (scripts/*.ts here, tools/indexer-checks): the only module of the scripts that reads
  * `process.env`. Each script calls {@link scriptsConfig} first thing, so an invalid value stops it before it does
  * anything, with every problem listed. Command-line options (commander) override some of these per run.
  *

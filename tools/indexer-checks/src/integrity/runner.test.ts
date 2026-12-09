@@ -1,11 +1,11 @@
 import { type Sql, param, sql } from '@beefy/clickhouse';
+import type { CatalogProduct, IndexedEntity } from '@beefy/indexer/scripts/lib/catalog.ts';
+import { coverageEntities } from '@beefy/indexer/scripts/lib/catalog.ts';
+import { loadScriptsConfig } from '@beefy/indexer/scripts/lib/config.ts';
 import * as R from 'remeda';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { loadScriptsConfig } from '../lib/config.ts';
-import type { CatalogProduct, IndexedEntity } from './catalog.ts';
-import { coverageEntities } from './catalog.ts';
 import { runIntegrityChecks } from './checks.ts';
 import { type ClickHouseClient, createClickHouseClient, fetchContractIds, fetchIds } from './clickhouse.ts';
 
@@ -28,6 +28,9 @@ const classicProduct = (id = '8453-0x1111111111111111111111111111111111111111'):
 });
 
 const createMockClient = (onQuery?: (statement: Sql) => Record<string, unknown>[] | undefined): ClickHouseClient => ({
+    csv() {
+        throw new Error('csv is not used by the integrity checks');
+    },
     async query(statement, row) {
         const rows = onQuery?.(statement) ?? (/\bAS count\b/.test(statement.text) ? [{ count: '0' }] : []);
         return rows.map((value) => row.parse(value));

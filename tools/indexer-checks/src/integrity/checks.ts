@@ -9,11 +9,11 @@
  * share tokens for ledger tables) so that non-Beefy-API contracts do not add noise.
  */
 import { type Sql, ident, join, param, sql } from '@beefy/clickhouse';
+import { type CatalogProduct, coverageEntities, type IndexedEntity } from '@beefy/indexer/scripts/lib/catalog.ts';
 import * as R from 'remeda';
 import { zeroAddress } from 'viem';
 import { z } from 'zod';
 
-import { type CatalogProduct, coverageEntities, type IndexedEntity } from './catalog.ts';
 import { type ClickHouseClient, inChains, table } from './clickhouse.ts';
 
 export type Severity = 'error' | 'warning' | 'info';

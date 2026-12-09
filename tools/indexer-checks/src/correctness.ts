@@ -5,7 +5,7 @@
  * The checks are Postgres SQL. The entity tables the schema does not hold (since the storage split, TimelineEvent,
  * ContractLink and the event tables are in ClickHouse only) are first copied for the chain from Envio's ClickHouse
  * database (ENVIO_CLICKHOUSE_*) into a scratch schema `<schema>__ch_<chain>`, dropped at the end
- * (scripts/lib/clickhouseMirror.ts). Only the tables the selected checks read are copied.
+ * (src/lib/clickhouseMirror.ts). Only the tables the selected checks read are copied.
  *
  * Checks (each prints PASS / FAIL with counts and the first mismatches; exit code 1 when any check fails):
  *
@@ -33,16 +33,31 @@
  * (defaults: localhost, 5433, postgres, testing, envio-dev) and is read with `psql` (override the binary with PSQL);
  * ClickHouse from ENVIO_CLICKHOUSE_HOST / DATABASE / USERNAME / PASSWORD; see scripts/lib/config.ts.
  *
- * SQL: built with the `pgSql` tag (scripts/lib/pgSql.ts): values are psql variables (`:'v_<n>'`, quoted by psql),
+ * SQL: built with the `pgSql` tag (src/lib/pgSql.ts): values are psql variables (`:'v_<n>'`, quoted by psql),
  * names go through `pgIdent`, derived tables are named CTEs. eth_getLogs answers are validated (zod).
  */
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { dirname, isAbsolute, join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 
 import { param, sql } from '@beefy/clickhouse';
+import {
+    blockArg,
+    chainIdArg,
+    choiceListArg,
+    httpUrlArg,
+    identifierArg,
+    integerArg,
+} from '@beefy/indexer/scripts/lib/cli.ts';
+import {
+    childProcessEnv,
+    type PostgresConfig,
+    type ScriptsConfig,
+    scriptsConfig,
+} from '@beefy/indexer/scripts/lib/config.ts';
+import { describeError } from '@beefy/indexer/src/lib/errors.ts';
 import { Command } from 'commander';
 import * as R from 'remeda';
 import {
@@ -64,9 +79,7 @@ import {
 import * as viemChains from 'viem/chains';
 import { z } from 'zod';
 
-import { describeError } from '../src/lib/errors.ts';
 import { createClickHouseClient } from './integrity/clickhouse.ts';
-import { blockArg, chainIdArg, choiceListArg, httpUrlArg, identifierArg, integerArg } from './lib/cli.ts';
 import {
     dropMirrorStatement,
     type Mirror,
@@ -74,7 +87,7 @@ import {
     mirrorSchemaName,
     mirrorTables,
 } from './lib/clickhouseMirror.ts';
-import { childProcessEnv, type PostgresConfig, type ScriptsConfig, scriptsConfig } from './lib/config.ts';
+import { INDEXER_DIR } from './lib/indexerDir.ts';
 import { type PgIdentifier, type PgSql, pgBigint, pgIdent, pgJoin, pgQualified, pgSql, pgValue } from './lib/pgSql.ts';
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -254,7 +267,7 @@ const ENTITY_TABLES = [
 ] as const;
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Pure helpers (unit tested in scripts/correctness.test.ts)
+// Pure helpers (unit tested in src/correctness.test.ts)
 // ---------------------------------------------------------------------------------------------------------------------
 
 export type Args = {
@@ -413,14 +426,14 @@ export const parseChainConfig = (configYaml: string, chainId: number): ChainConf
         }
         if (/^\S/.test(line)) current = undefined; // a new top-level key ends `chains:`
         if (current !== chainId) continue;
-        const start = line.match(/^ {4}start_block: (\d+)/);
-        if (start) startBlock = BigInt(start[1]);
-        const name = line.match(/^ {6}- name: (\w+)\s*$/);
-        if (name) contract = name[1];
-        const address =
-            line.match(/^ {8}address: (0x[0-9a-fA-F]{40})\b/) ?? line.match(/^ {10}- (0x[0-9a-fA-F]{40})\b/);
+        const start = line.match(/^ {4}start_block: (\d+)/)?.[1];
+        if (start) startBlock = BigInt(start);
+        const name = line.match(/^ {6}- name: (\w+)\s*$/)?.[1];
+        if (name) contract = name;
+        const address = (line.match(/^ {8}address: (0x[0-9a-fA-F]{40})\b/) ??
+            line.match(/^ {10}- (0x[0-9a-fA-F]{40})\b/))?.[1];
         if (address && contract !== undefined) {
-            contracts.push({ name: contract, address: address[1].toLowerCase() });
+            contracts.push({ name: contract, address: address.toLowerCase() });
         }
     }
     return startBlock === undefined ? undefined : { startBlock, contracts };
@@ -612,7 +625,7 @@ const mapLimit = async <T, U>(items: readonly T[], limit: number, fn: (item: T) 
     const worker = async () => {
         while (next < items.length) {
             const index = next++;
-            out[index] = await fn(items[index]);
+            out[index] = await fn(items[index] as T);
         }
     };
     await Promise.all(R.times(Math.min(limit, items.length), worker));
@@ -1568,12 +1581,7 @@ const CHECK_TABLES: Record<CheckName, readonly string[]> = {
  * The tables the checks of `only` read that the Postgres schema lacks (Envio stores them in ClickHouse only, see
  * schema.graphql `@storage`), copied for the chain into a scratch schema; undefined when there are none.
  */
-const mirrorMissingTables = async (
-    config: ScriptsConfig,
-    db: Db,
-    args: Args,
-    root: string
-): Promise<Mirror | undefined> => {
+const mirrorMissingTables = async (config: ScriptsConfig, db: Db, args: Args): Promise<Mirror | undefined> => {
     const present = new Set(
         R.map(
             await db.query(
@@ -1594,7 +1602,7 @@ const mirrorMissingTables = async (
         schema: args.schema,
         chainId: args.chainId,
         tables: missing,
-        schemaGraphql: readFileSync(join(root, 'schema.graphql'), 'utf8'),
+        schemaGraphql: readFileSync(join(INDEXER_DIR, 'schema.graphql'), 'utf8'),
     });
     const copied = R.pipe(
         [...mirror.rows],
@@ -1631,8 +1639,7 @@ const loadProgress = async (db: Db) => {
 const main = async () => {
     const config = scriptsConfig();
     const args = parseArgs(process.argv.slice(2), config);
-    const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-    const configYaml = readFileSync(isAbsolute(args.config) ? args.config : join(root, args.config), 'utf8');
+    const configYaml = readFileSync(isAbsolute(args.config) ? args.config : join(INDEXER_DIR, args.config), 'utf8');
     const chain = parseChainConfig(configYaml, args.chainId);
     if (!chain) throw new Error(`chain ${args.chainId} not found in ${args.config}`);
 
@@ -1651,7 +1658,7 @@ const main = async () => {
     console.log(`checking at block ${block}, RPC ${new URL(args.rpc).host}, checks: ${args.only.join(', ')}\n`);
 
     // without the copy, only the checks reading tables Postgres holds can pass; the others fail on the missing table
-    const mirror = await mirrorMissingTables(config, schemaDb, args, root).catch(async (error: unknown) => {
+    const mirror = await mirrorMissingTables(config, schemaDb, args).catch(async (error: unknown) => {
         console.log(`WARNING: copying the ClickHouse tables failed: ${describeError(error)}`);
         await schemaDb.query(dropMirrorStatement(mirrorSchemaName(args.schema, args.chainId))).catch(() => undefined);
         return undefined;

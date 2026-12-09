@@ -1,6 +1,6 @@
 /**
  * The query parameters of the ClickHouse statements the scripts send over HTTP. Statements are built with the `sql` tag
- * of `@beefy/clickhouse` (Postgres ones with `pgSql`, scripts/lib/pgSql.ts): a value is a `{p_<n>:Type}` placeholder in
+ * of `@beefy/clickhouse` (Postgres ones with `pgSql`, src/lib/pgSql.ts): a value is a `{p_<n>:Type}` placeholder in
  * the text, sent apart as `param_p_<n>` and parsed by ClickHouse as that type. This is the encoding of those values.
  */
 import type { ParamScalar, ParamValue, QueryParams } from '@beefy/clickhouse';

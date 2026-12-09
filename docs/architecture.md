@@ -296,7 +296,7 @@ threads, 16 concurrent queries, and a quota of 3000 queries and 3 G rows a minut
 ## Freshness
 
 Real zap deposits into a reward pool on MegaETH with an indexer price, active cache of 5 s, indexer at the head, one sample
-per refresh rate, behind a simulated browser cache and CDN (`pnpm watch-timeline`). Real Cloudflare and production RPCs are
+per refresh rate, behind a simulated browser cache and CDN (`pnpm watch-timeline` in tools/indexer-checks). Real Cloudflare and production RPCs are
 not measured.
 
 | Step | Seconds after the block |

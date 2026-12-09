@@ -10,15 +10,8 @@
  * Indexed products that the Beefy API does not list are ignored.
  */
 import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
-import { Command } from 'commander';
-import * as R from 'remeda';
-
-import { describeError } from '../../src/lib/errors.ts';
-import { chainIdListArg, integerArg } from '../lib/cli.ts';
-import { scriptsConfig } from '../lib/config.ts';
 import {
     configuredLstProducts,
     configuredSwapperProducts,
@@ -29,11 +22,16 @@ import {
     loadActiveChainIds,
     loadVaultBlacklist,
     productId,
-} from './catalog.ts';
+} from '@beefy/indexer/scripts/lib/catalog.ts';
+import { chainIdListArg, integerArg } from '@beefy/indexer/scripts/lib/cli.ts';
+import { scriptsConfig } from '@beefy/indexer/scripts/lib/config.ts';
+import { describeError } from '@beefy/indexer/src/lib/errors.ts';
+import { Command } from 'commander';
+import * as R from 'remeda';
+
+import { INDEXER_DIR } from '../lib/indexerDir.ts';
 import { type Finding, runIntegrityChecks, type Section, type Severity } from './checks.ts';
 import { type ClickHouseClient, createClickHouseClient, fetchContractIds } from './clickhouse.ts';
-
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 type CliOptions = {
     chains?: number[];
@@ -96,8 +94,8 @@ const loadIndexed = async (client: ClickHouseClient, chainIds: readonly number[]
 const main = async () => {
     const options = command.parse().opts<CliOptions>();
     const config = scriptsConfig();
-    const configYaml = readFileSync(join(repoRoot, 'config.yaml'), 'utf8');
-    const blacklistSource = readFileSync(join(repoRoot, 'src/lib/blacklist.ts'), 'utf8');
+    const configYaml = readFileSync(join(INDEXER_DIR, 'config.yaml'), 'utf8');
+    const blacklistSource = readFileSync(join(INDEXER_DIR, 'src/lib/blacklist.ts'), 'utf8');
     const chainIds = options.chains ?? loadActiveChainIds(configYaml);
     if (chainIds.length === 0) {
         throw new Error('No chain ids. Pass --chains or add chains to config.yaml');

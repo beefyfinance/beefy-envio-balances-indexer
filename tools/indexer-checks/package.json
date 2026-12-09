@@ -1,0 +1,35 @@
+{
+  "name": "@beefy/indexer-checks",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Checks of an indexing run against the chain, the Beefy API and the timeline read path: correctness, integrity, watch-timeline. Kept out of apps/indexer so the indexer installs on its own",
+  "type": "module",
+  "scripts": {
+    "correctness": "node --env-file=../../apps/indexer/.env src/correctness.ts",
+    "integrity": "tsx src/integrity/cli.ts",
+    "watch-timeline": "node --env-file=../../apps/worker/.env src/watchTimeline.ts",
+    "test": "pnpm run test:ts && pnpm run test:unit && pnpm run test:lint",
+    "test:ts": "tsc --noEmit",
+    "test:unit": "vitest run",
+    "test:lint": "oxlint -c ../../.oxlintrc.json"
+  },
+  "dependencies": {
+    "@beefy/clickhouse": "workspace:*",
+    "@beefy/indexer": "workspace:*",
+    "@beefyfinance/blockchain-addressbook": "0.62.14",
+    "commander": "catalog:",
+    "remeda": "catalog:",
+    "viem": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@beefy/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": "^26.13.0"
+  }
+}

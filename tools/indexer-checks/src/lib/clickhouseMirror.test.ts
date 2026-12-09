@@ -16,9 +16,10 @@ import {
     pgTypeOf,
     snakeCase,
 } from './clickhouseMirror.ts';
+import { INDEXER_DIR } from './indexerDir.ts';
 import { type PgSql, pgIdent, pgSql } from './pgSql.ts';
 
-const schemaGraphql = readFileSync(join(import.meta.dirname, '..', '..', 'schema.graphql'), 'utf8');
+const schemaGraphql = readFileSync(join(INDEXER_DIR, 'schema.graphql'), 'utf8');
 
 describe('column types', () => {
     it("reads Envio's column names and GraphQL types from schema.graphql", () => {

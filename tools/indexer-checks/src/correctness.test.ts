@@ -1,3 +1,5 @@
+import { throwingCommand } from '@beefy/indexer/scripts/lib/cli.ts';
+import { loadScriptsConfig } from '@beefy/indexer/scripts/lib/config.ts';
 import { encodeAbiParameters, type Hex, pad } from 'viem';
 import { describe, expect, it } from 'vitest';
 
@@ -27,8 +29,6 @@ import {
     result,
     sampleSizes,
 } from './correctness.ts';
-import { throwingCommand } from './lib/cli.ts';
-import { loadScriptsConfig } from './lib/config.ts';
 import { pgSql, pgValue } from './lib/pgSql.ts';
 
 const TOPICS = eventTopics();

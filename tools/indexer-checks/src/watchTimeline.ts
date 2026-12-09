@@ -16,7 +16,7 @@
  * It ends once the user sees a final price, or after `--max-hours`. Each step and each change is printed and appended
  * to `--out` as JSON lines; Ctrl-C prints the summary so far. Read-only: it writes nothing to ClickHouse.
  *
- * Usage: node --env-file=../worker/.env scripts/watchTimeline.ts --chain 4326 --account 0x... --version 13
+ * Usage: pnpm watch-timeline --chain 4326 --account 0x... --version 13
  *        --envio-database envio_dev_mrt_13 [--database beefy_indexer_dev_mrt] [--api http://localhost:18431]
  *        [--tx 0x...] [--refresh 30] [--poll 2] [--out watch.jsonl] [--max-hours 30]
  * ClickHouse comes from CLICKHOUSE_URL, CLICKHOUSE_USERNAME and CLICKHOUSE_PASSWORD, read through fetch.
@@ -36,14 +36,14 @@ import {
     sql,
     timelineEventHistoryTable,
 } from '@beefy/clickhouse';
+import { chainIdArg, httpUrlArg, identifierArg, integerArg } from '@beefy/indexer/scripts/lib/cli.ts';
+import { parseJson } from '@beefy/indexer/scripts/rpcPacer.ts';
+import { describeError } from '@beefy/indexer/src/lib/errors.ts';
 import { Command } from 'commander';
 import * as R from 'remeda';
 import { z } from 'zod';
 
-import { describeError } from '../src/lib/errors.ts';
 import { type ClickHouseClient, createClickHouseClient } from './integrity/clickhouse.ts';
-import { chainIdArg, httpUrlArg, identifierArg, integerArg } from './lib/cli.ts';
-import { parseJson } from './rpcPacer.ts';
 
 /** What one HTTP cache keeps from `Cache-Control`, in seconds. */
 export type Freshness = { maxAge: number; sMaxAge: number | undefined; staleWhileRevalidate: number };

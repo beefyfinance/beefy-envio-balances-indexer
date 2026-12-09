@@ -27,9 +27,15 @@ catalogs:
     remeda:
       specifier: 2.53.0
       version: 2.53.0
+    tsx:
+      specifier: 4.23.15
+      version: 4.23.15
     typescript:
       specifier: 7.0.2
       version: 7.0.2
+    viem:
+      specifier: 2.57.10
+      version: 2.57.10
     vitest:
       specifier: 5.0.5
       version: 5.0.5
@@ -131,15 +137,9 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@beefy/clickhouse':
-        specifier: workspace:*
-        version: link:../../packages/clickhouse
       '@types/node':
         specifier: 26.6.5
         version: 26.6.5
-      tsx:
-        specifier: 4.23.15
-        version: 4.23.15
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -269,6 +269,46 @@ importers:
         version: 5.0.5(@opentelemetry/api@1.9.0)(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/tsconfig: {}
+
+  tools/indexer-checks:
+    dependencies:
+      '@beefy/clickhouse':
+        specifier: workspace:*
+        version: link:../../packages/clickhouse
+      '@beefy/indexer':
+        specifier: workspace:*
+        version: link:../../apps/indexer
+      '@beefyfinance/blockchain-addressbook':
+        specifier: 0.62.14
+        version: 0.62.14
+      commander:
+        specifier: 'catalog:'
+        version: 15.0.0
+      remeda:
+        specifier: 'catalog:'
+        version: 2.53.0
+      viem:
+        specifier: 'catalog:'
+        version: 2.57.10(typescript@7.0.2)(zod@4.6.7)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@beefy/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.15
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.5(@opentelemetry/api@1.9.0)(@types/node@26.6.5)(vite@8.3.5(@types/node@26.6.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
   tools/oxlint-plugin-beefy:
     devDependencies:

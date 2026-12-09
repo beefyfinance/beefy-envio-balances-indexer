@@ -16,10 +16,7 @@
     "test:lint": "oxlint -c ../../.oxlintrc.json",
     "test:watch": "vitest watch --reporter=verbose",
     "known-contracts": "node --env-file=.env scripts/knownContracts.ts",
-    "correctness": "node --env-file=.env scripts/correctness.ts",
-    "integrity": "tsx scripts/integrity/cli.ts",
     "rpc-pacer": "node scripts/rpcPacer.ts",
-    "watch-timeline": "node --env-file=../worker/.env scripts/watchTimeline.ts",
     "db:console": "PGPASSWORD=testing psql -h localhost -p ${ENVIO_PG_PORT:-55433} -U postgres -d envio-dev",
     "db:console:clickhouse": "docker compose -f ../../docker-compose.yml exec clickhouse clickhouse-client"
   },
@@ -32,9 +29,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@beefy/clickhouse": "workspace:*",
     "@types/node": "26.6.5",
-    "tsx": "4.23.15",
     "typescript": "7.0.2",
     "vitest": "5.0.5"
   },

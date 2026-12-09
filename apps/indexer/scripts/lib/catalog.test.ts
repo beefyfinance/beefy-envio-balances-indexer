@@ -100,7 +100,7 @@ describe('fetchCatalog', () => {
         const cow = '0x2222222222222222222222222222222222222222';
         const gov = '0x3333333333333333333333333333333333333333';
         const boost = '0x4444444444444444444444444444444444444444';
-        vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+        vi.stubGlobal('fetch', async (input: string | URL | Request) => {
             const url = input instanceof Request ? input.url : input.toString();
             if (url.endsWith('/vaults')) {
                 return jsonResponse([
@@ -166,7 +166,7 @@ describe('fetchCatalog', () => {
 
     it('keeps the live row when the same product appears as both eol and active', async () => {
         const address = '0x5555555555555555555555555555555555555555';
-        vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+        vi.stubGlobal('fetch', async (input: string | URL | Request) => {
             const url = input instanceof Request ? input.url : input.toString();
             if (url.endsWith('/vaults')) {
                 return jsonResponse([

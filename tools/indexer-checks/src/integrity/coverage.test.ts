@@ -1,12 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
 import { param, sql } from '@beefy/clickhouse';
-import { addressBookByChainId } from '@beefyfinance/blockchain-addressbook';
-import * as R from 'remeda';
-import { describe, expect, it } from 'vitest';
-
 import {
     addressbookConfigFactories,
     beefyNetworkChainIds,
@@ -21,7 +16,12 @@ import {
     loadConfiguredSwappers,
     loadVaultBlacklist,
     productId,
-} from './catalog.ts';
+} from '@beefy/indexer/scripts/lib/catalog.ts';
+import { addressBookByChainId } from '@beefyfinance/blockchain-addressbook';
+import * as R from 'remeda';
+import { describe, expect, it } from 'vitest';
+
+import { INDEXER_DIR } from '../lib/indexerDir.ts';
 import {
     allProbes,
     diffCoverage,
@@ -36,8 +36,6 @@ import {
     tokenKey,
 } from './checks.ts';
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
-
 const product = (overrides: Partial<CatalogProduct> & Pick<CatalogProduct, 'entity' | 'id'>): CatalogProduct => ({
     chainId: 8453,
     address: overrides.id.split('-')[1] ?? '0x0',
@@ -48,8 +46,8 @@ const product = (overrides: Partial<CatalogProduct> & Pick<CatalogProduct, 'enti
 });
 
 describe('integrity catalog parsers', () => {
-    const configYaml = readFileSync(join(repoRoot, 'config.yaml'), 'utf8');
-    const blacklistSource = readFileSync(join(repoRoot, 'src/lib/blacklist.ts'), 'utf8');
+    const configYaml = readFileSync(join(INDEXER_DIR, 'config.yaml'), 'utf8');
+    const blacklistSource = readFileSync(join(INDEXER_DIR, 'src/lib/blacklist.ts'), 'utf8');
 
     it('reads uncommented network ids and maps them to Beefy networks', () => {
         const chainIds = loadActiveChainIds(configYaml);
@@ -116,7 +114,9 @@ describe('integrity catalog parsers', () => {
                 continue;
             }
             for (const { contract, field } of addressbookConfigFactories()) {
-                const address = beefy[field];
+                // not every chain's addressbook type declares every factory field
+                const value: unknown = Reflect.get(beefy, field);
+                const address = typeof value === 'string' ? value : undefined;
                 if (!isConfiguredAddress(address)) {
                     continue;
                 }

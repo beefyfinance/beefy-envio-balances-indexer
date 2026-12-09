@@ -1,6 +1,6 @@
 # Beefy raw-events indexer
 
-An [Envio HyperIndex](https://docs.envio.dev) 3.14 indexer that records raw on-chain facts about Beefy products on
+An [Envio HyperIndex](https://docs.envio.dev) 3.19 indexer that records raw on-chain facts about Beefy products on
 23 EVM chains: share transfers and running balances, boost stakes, CLM deposits / withdrawals and pool state, rewards,
 harvests, fees, pauses and swapper routes, plus a registry of Beefy contracts with their on-chain links and token
 metadata. Amounts are raw integers; prices, positions and PnL are computed downstream.
@@ -85,23 +85,6 @@ Handler tests simulate events with `createTestIndexer`. Under vitest, every RPC 
 `src/lib/rpcFixtures.ts`: answered from `test/fixtures/rpc/<chainId>/`, or fetched live once and recorded (needs the
 chain's `ENVIO_RPC_URL_<chainId>`). Commit new fixtures. `RPC_FIXTURES=off` uses live RPC only.
 
-## Correctness check
-
-After an indexing run, compare what is stored with the chain at a fixed block:
-
-```bash
-pnpm correctness --chain 9745 --schema raw_plasma --rpc http://localhost:8546 --config config.yaml
-```
-
-It checks every `TokenSupply` and `Balance` row against `totalSupply()` / `balanceOf()`, share-token, boost and CLM
-events against the chain's own logs, a sample of event rows against receipts and blocks, `ClmPoolState` against
-re-reads, and contract / token coverage. The block defaults to the indexer's last fully processed block
-(`envio_chains.progress_block`); exit code 1 on any failure. Needs `psql` and an archive-capable RPC.
-
-The checks run in Postgres. The tables Envio stores in ClickHouse only (TimelineEvent, ContractLink, the event tables)
-are first copied for the chain from `ENVIO_CLICKHOUSE_*` into a scratch schema `<schema>__ch_<chain>`, dropped at the
-end; only the tables the selected checks (`--only`) read are copied. Without ClickHouse, the checks reading them fail.
-
 ## Rate-limited RPCs
 
 Envio's RPC source has no request-rate setting. For RPC-only runs against public or shared endpoints, put the pacer in
@@ -122,16 +105,11 @@ upstream must serve archive state. Production uses rpc.beefy.com (eRPC), which d
 A reindex that refetches every log, block and transaction takes hours on free RPCs: put the
 [RPC cache proxy](../rpc-cache-proxy/README.md) between Envio and the pacer to replay them from Postgres.
 
-## Integrity audit
+## Checks after a run
 
-After a sync, check the ClickHouse tables against the Beefy API catalog and the internal invariants:
-
-```bash
-pnpm integrity --chains 8453,42161 [--sample 20]
-```
-
-It reads `ENVIO_CLICKHOUSE_*` (defaults: local ClickHouse) and `BEEFY_API_URL` (default https://api.beefy.finance),
-and exits 1 on errors (missing active products, missing links or share tokens, ledger drift).
+The correctness check (stored rows against the chain) and the integrity audit (ClickHouse tables against the Beefy API
+catalog) live in [tools/indexer-checks](../../tools/indexer-checks/README.md), so that this app's dependencies install on
+their own.
 
 ## Other scripts
 

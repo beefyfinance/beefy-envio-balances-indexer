@@ -7,7 +7,7 @@ a formula never forces a reindex.
 
 ```
 apps/
-  indexer/          @beefy/indexer          Envio HyperIndex 3.14 indexer (events → ClickHouse, state → Postgres)
+  indexer/          @beefy/indexer          Envio HyperIndex 3.19 indexer (events → ClickHouse, state → Postgres)
   worker/           @beefy/worker           Background jobs: a small scheduler plus jobs
   api/              @beefy/api              Read API over ClickHouse: Hono + zod-openapi. GET /v1/users/{address}/timeline
                                             (cached, rate limited, single-flight), /healthz, /openapi.json
@@ -19,6 +19,10 @@ packages/
   clickhouse/       @beefy/clickhouse       Timeline read path over Envio's TimelineEvent, pricing, watermark, versions
                                             (deploy, switch, cleanup) and synthetic-data commands (integration tests need a ClickHouse)
   tsconfig/         @beefy/tsconfig         Shared TypeScript settings (base, app, library)
+tools/
+  indexer-checks/   @beefy/indexer-checks   Checks of an indexing run: correctness (against the chain), integrity (against the
+                                            Beefy API), watch-timeline. Outside apps/indexer so it installs on its own
+  oxlint-plugin-beefy/ @beefy/oxlint-plugin  Repo lint rules
 docs/               Architecture and Envio reference notes
 ```
 

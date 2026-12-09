@@ -34,7 +34,7 @@ use [docs.envio.dev](https://docs.envio.dev). Where docs and package disagree th
 ## Schema and storage
 
 - Each entity gets `envio_history_<Entity>` in ClickHouse, with every change (`envio_checkpoint_id`, `envio_change`), and a
-  view named after the entity with the latest row per id. `scripts/integrity` queries these views.
+  view named after the entity with the latest row per id. `tools/indexer-checks/src/integrity` queries these views.
 - `@storage(clickhouse: {orderBy, skippingIndexes, partitionBy, ttl})` applies to the history table. `orderBy` cannot list
   `id` or nullable, list or derived fields.
 - `@index` has no effect on ClickHouse. In Postgres, indexes are created when the backfill finishes, and a `getWhere` on

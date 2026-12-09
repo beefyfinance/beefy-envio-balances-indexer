@@ -25,13 +25,6 @@ import { z } from 'zod';
 import { classifyClassicProxyReads } from '../src/lib/classify.ts';
 import { describeError } from '../src/lib/errors.ts';
 import {
-    apiChainId,
-    type BeefyApiLists,
-    fetchBeefyApiLists,
-    loadActiveChainIds,
-    loadVaultBlacklist,
-} from './integrity/catalog.ts';
-import {
     configFileName,
     extractKnownContracts,
     type KnownAddresses,
@@ -40,6 +33,13 @@ import {
     knownAddresses,
     mergeKnownContracts,
 } from './knownConfig.ts';
+import {
+    apiChainId,
+    type BeefyApiLists,
+    fetchBeefyApiLists,
+    loadActiveChainIds,
+    loadVaultBlacklist,
+} from './lib/catalog.ts';
 import { chainIdArg } from './lib/cli.ts';
 import { scriptsConfig } from './lib/config.ts';
 

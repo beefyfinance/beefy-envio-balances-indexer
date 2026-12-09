@@ -3,14 +3,14 @@
  * Tables match the GraphQL entity names (`Contract`, `TimelineEvent`, …) with snake_case columns.
  *
  * Statements are built with the `sql` tag of `@beefy/clickhouse`: values travel as query parameters (`{p_<n>:Type}` in
- * the SQL, encoded by scripts/lib/sql.ts, sent with the query as multipart form fields), table names through `ident`,
+ * the SQL, encoded by src/lib/sql.ts, sent with the query as multipart form fields), table names through `ident`,
  * and every row is validated with the caller's zod schema.
  */
 import { type Identifier, type Sql, ident, isSql, param, sql } from '@beefy/clickhouse';
+import type { ClickHouseConfig } from '@beefy/indexer/scripts/lib/config.ts';
 import * as R from 'remeda';
 import { z } from 'zod';
 
-import type { ClickHouseConfig } from '../lib/config.ts';
 import { paramEntries } from '../lib/sql.ts';
 
 export type ClickHouseClient = {
