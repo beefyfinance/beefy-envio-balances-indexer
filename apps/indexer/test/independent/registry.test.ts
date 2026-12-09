@@ -3,9 +3,10 @@
  * dynamic registration, ContractLink rows (READ facts, UpgradeStrat / AddReward history), ClassicVaultFactory
  * proxy classification, kind guard. Expected link targets are on-chain reads made outside the indexer.
  */
-import { indexer as configured, createTestIndexer } from 'envio';
+import { indexer as configured } from 'envio';
 import { describe, expect, it } from 'vitest';
 
+import { createTestIndexer } from '../helpers/simulate';
 import { latestById, registrationsOf, rowsOf } from '../helpers/simulate';
 import { fakeHash, strategyCreated, transferItem, vaultCreated, vaultInitialized } from './harness';
 import {

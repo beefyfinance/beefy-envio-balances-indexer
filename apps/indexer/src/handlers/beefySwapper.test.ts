@@ -1,6 +1,6 @@
-import { createTestIndexer } from 'envio';
 import { describe, expect, it } from 'vitest';
 
+import { createTestIndexer } from '../../test/helpers/simulate';
 import { latestById, rowsOf, tx } from '../../test/helpers/simulate';
 import { factsRetryBlocks } from '../lib/registry';
 

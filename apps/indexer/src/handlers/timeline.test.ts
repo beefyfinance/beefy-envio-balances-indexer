@@ -1,7 +1,8 @@
-import { createTestIndexer, type TimelineEvent } from 'envio';
+import type { TimelineEvent } from 'envio';
 import type { Hex } from 'viem';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { createTestIndexer } from '../../test/helpers/simulate';
 import { hash, rowsOf, tx, USER_A, USER_B, USER_C, ZERO } from '../../test/helpers/simulate';
 import { type HeadPrice, setHeadPriceSource } from '../lib/headPrices';
 

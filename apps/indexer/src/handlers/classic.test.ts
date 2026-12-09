@@ -1,6 +1,6 @@
-import { createTestIndexer } from 'envio';
 import { describe, expect, it } from 'vitest';
 
+import { createTestIndexer } from '../../test/helpers/simulate';
 import { latestById, registrationsOf, rowsOf, tx, USER_A, ZERO } from '../../test/helpers/simulate';
 
 // BSC vault listed in config.yaml, and the strategy it pointed to in October 2021

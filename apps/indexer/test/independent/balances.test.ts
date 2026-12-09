@@ -1,3 +1,6 @@
+import * as R from 'remeda';
+import { describe, expect, it } from 'vitest';
+
 /**
  * Running balances (docs/architecture.md "Balances"): ShareTransfer, BALANCE TimelineEvent rows (delta / sharesAfter),
  * Balance, TokenSupply and ShareTransfer.totalSupplyAfter (mint / burn only).
@@ -5,10 +8,7 @@
  * Real Base vault V and CLM manager histories are replayed and the end state is compared to on-chain
  * balanceOf / totalSupply. Synthetic sequences then cover the edge cases.
  */
-import { createTestIndexer } from 'envio';
-import * as R from 'remeda';
-import { describe, expect, it } from 'vitest';
-
+import { createTestIndexer } from '../helpers/simulate';
 import { balanceRowsOf, latestById, rowsOf } from '../helpers/simulate';
 import { fakeHash, transferItem, vaultCreated, vaultInitialized } from './harness';
 import {

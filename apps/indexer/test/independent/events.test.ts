@@ -1,11 +1,11 @@
+import { describe, expect, it } from 'vitest';
+
 /**
  * Raw event rows (docs/architecture.md "Rewards", "Strategy activity", "Swapper"): every column equals the event
  * param (no decimals, no prices) and every row carries chainId, blockNumber, blockTimestamp, trxHash, trxFrom,
  * logIndex from the event. Real Base logs where available, decoded outside the indexer.
  */
-import { createTestIndexer } from 'envio';
-import { describe, expect, it } from 'vitest';
-
+import { createTestIndexer } from '../helpers/simulate';
 import { latestById, rowsOf } from '../helpers/simulate';
 import { fakeHash, strategyCreated } from './harness';
 import { CHAIN, CLM, CLM_STRATEGY_FACTORY, DEPLOYER, REWARD_POOL_FACTORY, STRATEGY, SWAPPER } from './realData';

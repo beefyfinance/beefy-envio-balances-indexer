@@ -1,13 +1,13 @@
+import * as R from 'remeda';
+import { describe, expect, it } from 'vitest';
+
 /**
  * Boosts (docs/architecture.md "Balances" -> BoostStake): Staked / Withdrawn write BoostStake rows AND a
  * BALANCE TimelineEvent + Balance keyed on the boost address (the balances API treats boosts as share tokens).
  * Real history of the static Base boost 0x31ea... is replayed; expected balances are on-chain boost
  * balanceOf(user) / totalSupply() at the last replayed block.
  */
-import { createTestIndexer } from 'envio';
-import * as R from 'remeda';
-import { describe, expect, it } from 'vitest';
-
+import { createTestIndexer } from '../helpers/simulate';
 import { balanceRowsOf, latestById, rowsOf } from '../helpers/simulate';
 import { BOOST_HISTORY, CHAIN, type RealBoostEvent } from './realData';
 
@@ -39,8 +39,7 @@ type Row = Record<string, unknown> & { id: string };
 const runAll = async () => {
     const indexer = createTestIndexer();
     const result = await indexer.process({
-        // biome-ignore lint/suspicious/noExplicitAny: generated simulate union
-        chains: { [CHAIN]: { simulate: BOOST_HISTORY.events.map(item) as any } },
+        chains: { [CHAIN]: { simulate: BOOST_HISTORY.events.map(item) } },
     });
     return result;
 };

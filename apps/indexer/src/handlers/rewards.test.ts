@@ -1,6 +1,6 @@
-import { createTestIndexer } from 'envio';
 import { describe, expect, it } from 'vitest';
 
+import { createTestIndexer } from '../../test/helpers/simulate';
 import { balanceRowsOf, latestById, rowsOf, tx, USER_A, USER_B, ZERO } from '../../test/helpers/simulate';
 
 describe('classic boost', () => {

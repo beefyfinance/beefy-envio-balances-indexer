@@ -1,7 +1,7 @@
-import { createTestIndexer } from 'envio';
 import type { Hex } from 'viem';
 import { describe, expect, it } from 'vitest';
 
+import { createTestIndexer } from '../../test/helpers/simulate';
 import { balanceRowsOf, latestById, rowsOf, tx, USER_A, USER_B, USER_C, ZERO } from '../../test/helpers/simulate';
 
 // mooBIFI on Base, configured as a `Token` share token in config.yaml

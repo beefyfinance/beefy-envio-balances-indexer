@@ -1,7 +1,7 @@
-import { createTestIndexer } from 'envio';
 import { encodeFunctionData, type Hex, stringToHex } from 'viem';
 import { describe, expect, it } from 'vitest';
 
+import { createTestIndexer } from '../../test/helpers/simulate';
 import { balanceRowsOf, latestById, registrationsOf, rowsOf, tx, USER_A, ZERO } from '../../test/helpers/simulate';
 import { classicVaultFactoryAbi } from '../effects/abis/beefy/classic/ClassicVaultFactory';
 import { classifyFromInput, decodeBytes32Name } from '../lib/register';

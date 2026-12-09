@@ -1,11 +1,11 @@
+import { afterAll, describe, expect, it } from 'vitest';
+
 /**
  * CLM (docs/architecture.md "CLM"): ClmDeposit / ClmWithdraw raw amounts, ClmTvl, and
  * ClmPoolState read once per (strategy, block) even when Harvest and several TVL events share the block.
  * Expected pool state values are on-chain price() / range() / balancesOfPool() made outside the indexer.
  */
-import { createTestIndexer } from 'envio';
-import { afterAll, describe, expect, it } from 'vitest';
-
+import { createTestIndexer } from '../helpers/simulate';
 import { latestById, rowsOf } from '../helpers/simulate';
 import { fakeHash, type Item, installRpcCounter } from './harness';
 import { CHAIN, CLM, CLM_MANAGER_FACTORY, CLM_STRATEGY_FACTORY, DEPLOYER, ZAP } from './realData';

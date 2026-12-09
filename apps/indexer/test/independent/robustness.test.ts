@@ -1,10 +1,10 @@
+import { afterAll, describe, expect, it } from 'vitest';
+
 /**
  * Blacklists, determinism / idempotence, RPC budget (docs/architecture.md "Allowed eth_calls": O(contracts), never O(events)), and the
  * registry's resistance to foreign events.
  */
-import { createTestIndexer } from 'envio';
-import { afterAll, describe, expect, it } from 'vitest';
-
+import { createTestIndexer } from '../helpers/simulate';
 import { balanceRowsOf, latestById, registrationsOf, rowsOf } from '../helpers/simulate';
 import { fakeHash, installRpcCounter, transferItem, vaultCreated, vaultInitialized } from './harness';
 import {
@@ -176,7 +176,7 @@ describe('RPC budget', () => {
                             block: { number: e.block, timestamp: e.timestamp },
                             transaction: { hash: e.hash, from: e.txFrom },
                             params: { user: e.user, amount: e.amount },
-                        })) as never,
+                        })),
                 },
             },
         });
