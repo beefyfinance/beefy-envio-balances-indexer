@@ -7,6 +7,7 @@ metadata. Amounts are raw integers; prices, positions and PnL are computed downs
 
 - [docs/architecture.md](../../docs/architecture.md): entity model, allowed eth_calls, deployment, the timeline and its
   prices, versions, the public API.
+- [docs/deploy-envio-cloud.md](../../docs/deploy-envio-cloud.md): deploying on Envio Cloud, one ClickHouse database per version.
 - [docs/envio-notes.md](../../docs/envio-notes.md): Envio 3.20 gotchas and the settings we rely on, RPC cost model.
 - `schema.graphql`: the tables.
 
