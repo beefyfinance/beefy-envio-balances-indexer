@@ -1,20 +1,30 @@
-# Envio 3.14 notes
+# Envio notes
 
-What you need when working on this indexer: `envio@3.14.1`'s gotchas and the settings we rely on. For everything else
+What you need when working on this indexer: `envio@3.19.0`'s gotchas and the settings we rely on. For everything else
 use [docs.envio.dev](https://docs.envio.dev). Where docs and package disagree the package wins: read
 `node_modules/envio/src/*.res` (`pkg/` below), `index.d.ts`, `evm.schema.json` and the generated `.envio/types.d.ts`.
-"UNVERIFIED" means not confirmed from source or a run. Paths are relative to `apps/indexer/`.
+Since 3.15 storage (Postgres and ClickHouse SQL) and logging run in the native addon (`envio-<platform>/envio.node`):
+claims about them come from its messages or a run. "UNVERIFIED" means not confirmed from source or a run. Paths are
+relative to `apps/indexer/`.
 
 ## Constraints
 
-1. Handlers read only Postgres. A ClickHouse-only entity throws on `get`, `getWhere`, `getOrThrow` and `getOrCreate`.
+1. Handlers read each entity from its home store: Postgres when it is stored there, ClickHouse otherwise (since 3.15,
+   `pkg/src/Storage.res` `entityStoreName`). Changes of the batch are served from memory first, whatever the store. An
+   entity kept in ClickHouse alone with a `ttl` still throws on `get`, `getWhere`, `getOrThrow` and `getOrCreate`
+   (`pkg/src/UserContext.res`). The cost of a ClickHouse read in a handler is UNVERIFIED, so entities handlers read
+   stay in Postgres.
 2. `contractRegister` has no effects and no entity access. Any RPC read there is uncached and reruns on every reindex.
 3. A handler runs twice per batch. Preload runs all handlers concurrently, with `set` a no-op and exceptions swallowed.
    Processing runs them in order, and exceptions crash the indexer. So never call RPC directly in a handler, and do reads
    and effects first, with `Promise.all`. Preload sees the database, not earlier writes of the batch.
 4. Any config or schema change that lands in the stored config (start or end block, static addresses, contracts, events,
    entities, storage) makes a resume refuse and needs `-r`. Handler changes need no `-r`, but stored rows are not recomputed.
-5. Keep Envio's ClickHouse database dedicated: Envio recreates it on init. Never run two indexers against one.
+   One exception: when the only change is new chains, `envio start --chain <id>` adds each to the existing storage
+   (`pkg/src/ResumePlan.res`); the refusal lists the commands.
+5. Keep Envio's ClickHouse database dedicated, and never run two indexers against one. Envio empties it only with `-r` or
+   on a first run; it refuses to start when ClickHouse and the Postgres schema disagree on what was indexed ("Stranded",
+   "Diverged", `pkg/src/Persistence.res`), and reports another process writing to the same chain after the fact.
 
 ## Settings we rely on
 
@@ -35,11 +45,13 @@ use [docs.envio.dev](https://docs.envio.dev). Where docs and package disagree th
 
 - Each entity gets `envio_history_<Entity>` in ClickHouse, with every change (`envio_checkpoint_id`, `envio_change`), and a
   view named after the entity with the latest row per id. `tools/indexer-checks/src/integrity` queries these views.
-- `@storage(clickhouse: {orderBy, skippingIndexes, partitionBy, ttl})` applies to the history table. `orderBy` cannot list
-  `id` or nullable, list or derived fields.
-- `@index` has no effect on ClickHouse. In Postgres, indexes are created when the backfill finishes, and a `getWhere` on
-  any non-derived field builds what it needs on demand, pausing indexing.
-- `@config(precision: N)` on a `BigInt` sets the ClickHouse Decimal precision. Without it the value is a string.
+- `@storage(clickhouse: {orderBy, skippingIndexes, partitionBy, ttl})` applies to the history table. `orderBy` cannot be
+  `id` alone (it is already the sorting key without `orderBy`), nor list nullable, list or derived fields.
+- `@index` has no effect on ClickHouse (UNVERIFIED since 3.15). In Postgres, indexes are created when the backfill
+  finishes, and a `getWhere` on any non-derived field builds what it needs on demand, pausing indexing. `@index` takes
+  `include` (covering index, 3.18) and `where` (partial index, 3.20).
+- `@config(precision: N)` on a `BigInt` sets the ClickHouse Decimal precision; from 39 to 76 it is `Decimal256` (3.19).
+  Without it the value is a string. Ours are all 20 (block numbers); amounts are strings.
 
 ## Handlers
 
@@ -67,8 +79,9 @@ use [docs.envio.dev](https://docs.envio.dev). Where docs and package disagree th
 | `-r`, `envio local db-migrate setup/down`, first run on an empty schema | no: dropped, then restored from `.envio/cache` if present |
 | `envio stop` | no: deletes the local Docker volumes |
 
-`.envio/cache/<chainId>/<name>.tsv` is the only persistence across a reindex. Restore uses `psql`, local or through
-`docker exec`, and on failure logs "Failed to upload cache, continuing without it." Dump is `POST
+`.envio/cache/<chainId>/<name>.tsv` is the only persistence across a reindex. Restore is a `COPY ... FROM STDIN` through
+the indexer's own Postgres client (no `psql` needed since 3.15, UNVERIFIED), and on failure logs "Failed to upload cache,
+continuing without it." Dump is `POST
 /console/syncCache`, only under `envio dev`. Otherwise dump by hand with `COPY "<schema>"."envio_<chainId>_effect_<name>"
 TO STDOUT WITH (FORMAT text, HEADER)`. Directory names must be chain ids.
 
@@ -93,13 +106,18 @@ its own port and its own Beefy API polling.
 | `ENVIO_PG_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_DATABASE` | setting the host skips the Postgres container; dev fallbacks apply only outside production |
 | `ENVIO_PG_SCHEMA` | falls back to `ENVIO_PG_PUBLIC_SCHEMA`, then `public`; refuses a schema with non-Envio tables |
 | `ENVIO_CLICKHOUSE_HOST`, `_DATABASE`, `_USERNAME`, `_PASSWORD` | all four required; the password may be empty but must be set |
+| `ENVIO_CLICKHOUSE_REPLICATED`, `ENVIO_CLICKHOUSE_DATABASE_ENGINE` | `true` / `Replicated` for a replicated ClickHouse (ReplicatedMergeTree); unset here |
+| `ENVIO_CLIENT_FILTER_ADDRESS_THRESHOLD` | addresses past which a contract is fetched without an address filter; default `MAX_PARTITION_SIZE` × 20 (see [RPC sync](#ranges-partitions-concurrency)) |
+| `ENVIO_RPC_INITIAL_BLOCK_INTERVAL`, `_BACKOFF_MULTIPLICATIVE`, `_ACCELERATION_ADDITIVE`, `_INTERVAL_CEILING` | override the `rpc` entries' range settings for every chain |
 | `ENVIO_INDEXER_PORT` | default 9898: `/healthz`, `/metrics`, `/console/*` |
 | `ENVIO_IN_MEMORY_OBJECTS_TARGET` | default 100 000; lower it to flush to Postgres sooner |
 
-- **Restart past 1M rows.** On resume Envio scans every `envio_history_*` table for rows past the committed checkpoint. On
-  databarn the user's `max_rows_to_read` (1 000 000) makes that fail: `TOO_MANY_ROWS`, "Failed to resume ClickHouse storage".
-  The user may raise it per query, so set `ENVIO_CLICKHOUSE_HOST=<url>?max_rows_to_read=0`. Production needs this or a
-  higher cap, or a restart fails.
+- **Restart past 1M rows.** On resume 3.14 scanned every `envio_history_*` table for rows past the committed checkpoint. On
+  databarn the user's `max_rows_to_read` (1 000 000) made that fail: `TOO_MANY_ROWS`, "Failed to resume ClickHouse storage".
+  The user may raise it per query, so set `ENVIO_CLICKHOUSE_HOST=<url>?max_rows_to_read=0`. Since 3.15 the resume trims
+  ClickHouse back to the checkpoint in the addon (`ALTER TABLE ... DELETE`, with a skipping index on the checkpoint id);
+  whether it still reads past the cap, and whether the URL setting still reaches it, is UNVERIFIED. Keep the setting
+  until a restart on databarn shows otherwise.
 - `dev` and `start` refuse to start on a handler type error.
 - Switching configs on one Postgres schema needs `-r`, so use a different `ENVIO_PG_SCHEMA`. `ENVIO_RPC_FOR` needs no `-r`.
 
@@ -111,6 +129,9 @@ Progress: `curl localhost:9898/metrics` or `envio metrics`, `/console/state`, an
 
 - An item that reaches no handler fails the run, so register dynamic contracts first. Two items on one `(block, logIndex)`
   throw. A simulated block defaults to the previous item's number and timestamp 0.
+- An event sits at transaction index 0 unless given one, and two events of one block at one index must agree on every
+  transaction field (3.19). `transactionIndex` is typed only when selected, so our `createTestIndexer` wrapper in
+  `test/helpers/simulate.ts` gives each distinct hash of a block its own index: import it, not envio's.
 - Effects run for real with an empty cache, and `src/lib/rpcFixtures.ts` keeps RPC deterministic. Module state is shared
   across test indexers in a file, and handlers load outside vitest's module graph.
 - There is no reorg support. Entities in `sets` carry no `chainId`; `getWhere` and `set` on the test indexer need it.
@@ -146,11 +167,19 @@ over `eth_getLogs`.
   blocks are within 20 000 blocks.
 - Dynamic registrations make one partition per contract name per group of blocks within 20 000, which is why
   [known contracts](architecture.md#known-contracts) are listed statically.
+- Client-side filtering (EVM, sticky for the run, `pkg/src/FetchState.res`): a contract past
+  `ENVIO_CLIENT_FILTER_ADDRESS_THRESHOLD` addresses (default `MAX_PARTITION_SIZE` × 20: 100 000, but 5 000 with our
+  RPC-only 250) is fetched with no address filter and filtered by Envio. Near the head (every partition within 200 blocks)
+  all dynamic contracts switch. On RPC that is `eth_getLogs` by topic over the whole chain; what that costs on rpc.beefy.com
+  during a backfill is UNVERIFIED. A provider that refuses the address-free query is re-read by address in chunks of
+  `MAX_PARTITION_SIZE`.
+- `block_throttle: N` (per chain, 3.16) waits for N new blocks at the head before fetching them: fewer head queries for up
+  to N blocks of latency. Unset: [freshness](architecture.md#freshness) is a goal.
 - `MAX_PARTITION_SIZE=250` on RPC-only runs: a filter of thousands of addresses answers slower than the query timeout on
   rpc.beefy.com. It is eRPC and rejects ranges above 30 000 blocks (some upstreams above 1 000).
 
 ### Choosing an RPC
 
-Envio has no rate setting: use `pnpm rpc-pacer` (see the [indexer README](../apps/indexer/README.md#rate-limited-rpcs)). A
+Envio has no rate setting (3.18 retries rate-limited answers better, but still has no rate to set): use `pnpm rpc-pacer` (see the [indexer README](../apps/indexer/README.md#rate-limited-rpcs)). A
 public RPC can look fine at the head and be useless for a backfill. Probe old blocks with the real address list, and check
 `eth_getLogs`, a full block, an old transaction and old state. Effects need archive state.

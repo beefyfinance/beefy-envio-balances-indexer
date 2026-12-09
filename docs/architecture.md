@@ -1,6 +1,6 @@
 # Architecture
 
-Paths starting with `src/` are relative to `apps/indexer/`. Envio's behaviour is in [envio-3.14-notes.md](envio-3.14-notes.md).
+Paths starting with `src/` are relative to `apps/indexer/`. Envio's behaviour is in [envio-notes.md](envio-notes.md).
 
 ## Overview
 
@@ -27,8 +27,9 @@ One hand-edited `config.yaml` with 14 chains. `pnpm dev` and `pnpm start` use Hy
 RPC only). `pnpm start:rpc` sets `ENVIO_RPC_FOR=sync`: every chain syncs over RPC, with no `ENVIO_API_TOKEN`.
 
 Tables are in `schema.graphql`, ClickHouse only by default. Event rows carry block and transaction fields, with `trxFrom` (the
-EOA) to label zaps. Handlers read only Postgres, so `Contract`, `Token`, `Balance`, `TokenSupply` and `SwapperRoute` are in
-both, and `ShareFlow` is Postgres only.
+EOA) to label zaps. The entities handlers read, `Contract`, `Token`, `Balance`, `TokenSupply` and `SwapperRoute`, are in
+both, and `ShareFlow` is Postgres only: until 3.15 handlers could read only Postgres, and reads from ClickHouse have not
+been measured ([Envio notes](envio-notes.md#constraints)).
 
 ### Registry and on-chain facts
 
@@ -109,7 +110,7 @@ the rows and register anything missing. `pnpm known-contracts` verifies Beefy AP
 ### Multichain isolation
 
 A slow chain must not stall the others, so set `ENVIO_PG_MAX_CONNECTIONS` to 4 or more everywhere and list the busiest chains
-first ([how Envio splits them](envio-3.14-notes.md#multi-process)). `src/perChain.test.ts` keeps the indexer per-chain:
+first ([how Envio splits them](envio-notes.md#multi-process)). `src/perChain.test.ts` keeps the indexer per-chain:
 `disable_default_cross_chain: true`, no `@crossChain`, `crossChain: false` on every effect.
 
 ## Timeline and prices

@@ -7,7 +7,7 @@ metadata. Amounts are raw integers; prices, positions and PnL are computed downs
 
 - [docs/architecture.md](../../docs/architecture.md): entity model, allowed eth_calls, deployment, the timeline and its
   prices, versions, the public API.
-- [docs/envio-3.14-notes.md](../../docs/envio-3.14-notes.md): Envio 3.14.1 gotchas and the settings we rely on, RPC cost model.
+- [docs/envio-notes.md](../../docs/envio-notes.md): Envio 3.19 gotchas and the settings we rely on, RPC cost model.
 - `schema.graphql`: the tables.
 
 ## Quick start
