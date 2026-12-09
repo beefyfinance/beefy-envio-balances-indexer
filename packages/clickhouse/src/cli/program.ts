@@ -71,7 +71,9 @@ export const createProgram = (commands: CliCommands): Command => {
 
     program
         .command('access')
-        .description('create the users, profiles and quota (needs an administrator; PIPELINE_PASSWORD, API_PASSWORD)')
+        .description(
+            "create the users, profiles and quota (needs an administrator; PIPELINE_PASSWORD, API_PASSWORD; INDEXER_USER lifts that user's row cap)"
+        )
         .argument(
             '[envioDatabasePrefix]',
             'the Envio databases prefix (default: CLICKHOUSE_ENVIO_DATABASE_PREFIX)',

@@ -6,19 +6,18 @@ The version lifecycle itself is in [architecture.md](architecture.md#versions-an
 
 ## Before the first deployment
 
-Confirm with Envio:
+Settled:
 
-1. **External ClickHouse.** The event tables are ClickHouse only (`storage.clickhouse.default: true`) and must land in
-   the databarn ClickHouse, next to the price tables the worker joins. Envio documents hosted ClickHouse on the
-   Dedicated plan only. Can a hosted indexer write to our ClickHouse through `ENVIO_CLICKHOUSE_*`? If not, Envio Cloud
-   does not fit and the indexer is self-hosted (`pnpm start`).
-2. **Plan.** We index 14 chains. Published plans allow 5 to 15 chains per deployment, and the Development plan takes
-   no environment variables at all, which we need.
-3. **Processes.** `ENVIO_PG_*` is managed by Envio. How many Postgres connections does a deployment get, and so how
-   many worker processes ([multi-process](envio-notes.md#multi-process))?
-4. **Node.** The build runs on Node 24+ (we develop on 26). Is the version pinned or selectable?
-5. **ClickHouse settings in the URL.** Is `?max_rows_to_read=0` on `ENVIO_CLICKHOUSE_HOST` passed through
-   ([Restart past 1M rows](envio-notes.md#running))?
+- **External ClickHouse.** A hosted indexer writes to the databarn ClickHouse through `ENVIO_CLICKHOUSE_*` (tested).
+- **Plan.** Every plan covers our 14 chains. Environment variables need a paid plan (the Development plan takes none).
+- **Processes.** Assume one worker process per chain, so the cross-chain clamp of
+  [multi-process](envio-notes.md#multi-process) does not apply and our `ENVIO_PG_MAX_CONNECTIONS` is not used.
+- **Row cap.** Assume Envio does not pass `?max_rows_to_read=0` from `ENVIO_CLICKHOUSE_HOST` to ClickHouse. The cap is
+  lifted on the server instead: `INDEXER_USER=<the indexer's user> access` (the `packages/clickhouse` CLI, as an
+  administrator) gives that user a profile with `max_rows_to_read = 0`, in place of its own settings
+  ([Restart past 1M rows](envio-notes.md#running)).
+
+Still open: the Node version of the build (Node 24+, we develop on 26; UNVERIFIED whether it is pinned).
 
 ## Indexer setup
 
@@ -43,10 +42,14 @@ defaults of new deployments):
 | Variable | Value |
 |---|---|
 | `ENVIO_API_TOKEN` | HyperSync token |
-| `ENVIO_RPC_URL_<chainId>` | one per chain in config.yaml, rpc.beefy.com (archive state; hyperevm syncs over it) |
-| `ENVIO_CLICKHOUSE_HOST` | databarn URL with `?max_rows_to_read=0` |
+| `ENVIO_RPC_URL_<chainId>` | one per chain in config.yaml, rpc.beefy.com: archive `eth_call` for the contract reads, and hyperevm syncs over it |
+| `ENVIO_CLICKHOUSE_HOST` | databarn URL (the row cap is lifted on the user, above) |
 | `ENVIO_CLICKHOUSE_DATABASE` | `<CLICKHOUSE_ENVIO_DATABASE_PREFIX><N>`, a new N per deployment (below) |
 | `ENVIO_CLICKHOUSE_USERNAME`, `ENVIO_CLICKHOUSE_PASSWORD` | the indexer's ClickHouse user |
+
+HyperRPC (Envio's RPC) cannot replace rpc.beefy.com there: it serves no `eth_call` or other state reads (`-32601`).
+Envio also advises against it as an `rpc` entry on chains HyperSync covers, which is all of ours. The HyperSync token
+is what speeds up sync.
 
 The other indexer settings (`BEEFY_API_URL`, `RPC_*`, `HEAD_PRICE_*`, see `apps/indexer/.env.example`) cannot be set on
 Envio Cloud and keep their defaults. Renaming one with an `ENVIO_` prefix is the way to tune it there.

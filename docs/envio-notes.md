@@ -117,8 +117,9 @@ its own port and its own Beefy API polling.
   databarn the user's `max_rows_to_read` (1 000 000) made that fail: `TOO_MANY_ROWS`, "Failed to resume ClickHouse storage".
   The user may raise it per query, so set `ENVIO_CLICKHOUSE_HOST=<url>?max_rows_to_read=0`. Since 3.15 the resume trims
   ClickHouse back to the checkpoint in the addon (`ALTER TABLE ... DELETE`, with a skipping index on the checkpoint id);
-  whether it still reads past the cap, and whether the URL setting still reaches it, is UNVERIFIED. Keep the setting
-  until a restart on databarn shows otherwise.
+  whether it still reads past the cap, and whether the URL setting still reaches it, is UNVERIFIED. Envio Cloud likely
+  does not pass it, so production lifts the cap on the indexer's ClickHouse user instead: `INDEXER_USER=<user> access`
+  in `packages/clickhouse` ([deploying](deploy-envio-cloud.md#before-the-first-deployment)).
 - `dev` and `start` refuse to start on a handler type error.
 - Switching configs on one Postgres schema needs `-r`, so use a different `ENVIO_PG_SCHEMA`. `ENVIO_RPC_FOR` needs no `-r`.
 

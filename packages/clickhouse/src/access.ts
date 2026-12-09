@@ -14,6 +14,12 @@ export type AccessOptions = {
     apiPassword: string;
     /** The common prefix of Envio's version databases (`envio_dev_mrt_` for `envio_dev_mrt_<N>`): read and dropped by the worker. */
     envioDatabasePrefix: string;
+    /**
+     * The indexer's ClickHouse user, created and granted outside this command. When given, it gets a profile that lifts
+     * `max_rows_to_read`: Envio resumes by reading its history tables past the last checkpoint, which outgrows a
+     * row cap, and Envio Cloud does not pass settings in the URL.
+     */
+    indexerUser?: string;
 };
 
 /** The API user's profile: a readonly user cannot raise any of these. */
@@ -83,6 +89,9 @@ const identifiedBy = (name: string, value: string): Sql => {
  * makes ClickHouse return Arrow uncompressed (the API refuses compressed buffers; a readonly user cannot ask per query).
  * `CREATE ... IF NOT EXISTS` leaves an existing profile as it is: change it with `ALTER SETTINGS PROFILE`.
  *
+ * The indexer's user, when named, only gets a profile (see {@link indexerProfileStatements}): its grants are Envio's
+ * business and stay outside this command.
+ *
  * Passwords travel as parameters: their salted SHA-256 hash and the salt; names go through `ident`. To change a
  * password, `ALTER USER <name> IDENTIFIED WITH sha256_hash BY <hash> SALT <salt>` (`CREATE USER IF NOT EXISTS` leaves
  * an existing user as it is).
@@ -128,5 +137,20 @@ export const accessStatements = (schema: Pick<Schema, 'database' | 'prices'>, op
         ...apiViewNames().map((view) => sql`GRANT SELECT ON ${qualified(schema.database, view)} TO ${api}`),
         sql`CREATE QUOTA IF NOT EXISTS ${apiQuota} FOR INTERVAL 1 minute
     MAX queries = ${limit(API_LIMITS.queriesPerMinute)}, read_rows = ${limit(API_LIMITS.rowsReadPerMinute)} TO ${api}`,
+        ...(options.indexerUser === undefined ? [] : indexerProfileStatements(options.indexerUser)),
+    ];
+};
+
+/**
+ * A profile with no `max_rows_to_read` for the indexer's user (0 is no limit), made its only profile. `ALTER USER ...
+ * SETTINGS PROFILE` replaces the user's settings, so a cap set on the user itself goes too; one set as a `MAX` constraint
+ * in a profile the server applies to everyone still wins, and makes the `ALTER` fail.
+ */
+const indexerProfileStatements = (indexerName: string): Sql[] => {
+    const indexer = ident(indexerName);
+    const profile = ident(`${indexerName}_profile`);
+    return [
+        sql`CREATE SETTINGS PROFILE IF NOT EXISTS ${profile} SETTINGS max_rows_to_read = ${limit(0)}`,
+        sql`ALTER USER ${indexer} SETTINGS PROFILE ${profile}`,
     ];
 };

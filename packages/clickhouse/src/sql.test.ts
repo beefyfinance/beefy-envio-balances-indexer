@@ -239,6 +239,21 @@ describe('statement builders', () => {
         ).toThrow('at least 16');
     });
 
+    it('lift the row cap of the indexer user only when one is named, through ident', () => {
+        const base = { pipelinePassword: 'p'.repeat(16), apiPassword: 'a'.repeat(16), envioDatabasePrefix: 'envio_' };
+        const without = accessStatements(schema, base);
+        const withIndexer = accessStatements(schema, { ...base, indexerUser: 'envio_indexer' });
+        expect(withIndexer.slice(0, without.length).map(({ text }) => text)).toEqual(without.map(({ text }) => text));
+        const added = withIndexer.slice(without.length).map(({ text }) => text.replaceAll(/\s+/g, ' '));
+        expect(added).toHaveLength(2);
+        expect(added[0]).toMatch(/ PROFILE IF NOT EXISTS `envio_indexer_profile` SETTINGS max_rows_to_read = 0$/);
+        expect(added[1]).toMatch(/^ALTER USER `envio_indexer` SETTINGS PROFILE `envio_indexer_profile`$/);
+        for (const name of HOSTILE)
+            expect(() => accessStatements(schema, { ...base, indexerUser: name })).toThrow(
+                'invalid ClickHouse identifier'
+            );
+    });
+
     it('refuse to deploy on a hostile database before touching ClickHouse', async () => {
         // nothing listens there: a request would fail with a connection error, not this one
         const client = createClickhouseClient({ url: 'http://localhost:0', username: 'u', password: '' });

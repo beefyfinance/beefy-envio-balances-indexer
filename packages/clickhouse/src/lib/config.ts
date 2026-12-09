@@ -20,6 +20,8 @@ export type CliConfig = {
     /** `access` only: the users' passwords (at least 16 characters, checked when used). */
     pipelinePassword: string | undefined;
     apiPassword: string | undefined;
+    /** `access` only: the indexer's existing ClickHouse user, to lift its `max_rows_to_read`. */
+    indexerUser: string | undefined;
     /** `seed-synthetic` writes fake data: only with `ALLOW_SYNTHETIC=yes`. */
     allowSynthetic: boolean;
 };
@@ -37,6 +39,7 @@ export const loadConfig = (env: Env): CliConfig =>
         reprice: repriceSettings(),
         pipelinePassword: optional('PIPELINE_PASSWORD'),
         apiPassword: optional('API_PASSWORD'),
+        indexerUser: optional('INDEXER_USER'),
         allowSynthetic: (e: Env, problems: string[]): boolean =>
             oneOf('ALLOW_SYNTHETIC', ['yes', 'no'], 'no')(e, problems) === 'yes',
     });
