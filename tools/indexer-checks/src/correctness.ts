@@ -57,6 +57,7 @@ import {
     type ScriptsConfig,
     scriptsConfig,
 } from '@beefy/indexer/scripts/lib/config.ts';
+import { isVaultBlacklisted } from '@beefy/indexer/src/lib/blacklist.ts';
 import { describeError } from '@beefy/indexer/src/lib/errors.ts';
 import { Command } from 'commander';
 import * as R from 'remeda';
@@ -410,6 +411,12 @@ export type ChainConfig = {
     /** static addresses (lowercase) per config contract name, factories included */
     contracts: { name: string; address: string }[];
 };
+
+/** `chain` without the contracts the indexer's vault blacklist makes the handlers skip. */
+export const withoutBlacklisted = (chain: ChainConfig, chainId: number): ChainConfig => ({
+    ...chain,
+    contracts: R.filter(chain.contracts, ({ address }) => !isVaultBlacklisted(chainId, address)),
+});
 
 /** The `chains[]` entry of a config.yaml (line based, the layout `scripts/knownContracts.ts` keeps). */
 export const parseChainConfig = (configYaml: string, chainId: number): ChainConfig | undefined => {
@@ -1640,8 +1647,10 @@ const main = async () => {
     const config = scriptsConfig();
     const args = parseArgs(process.argv.slice(2), config);
     const configYaml = readFileSync(isAbsolute(args.config) ? args.config : join(INDEXER_DIR, args.config), 'utf8');
-    const chain = parseChainConfig(configYaml, args.chainId);
-    if (!chain) throw new Error(`chain ${args.chainId} not found in ${args.config}`);
+    const parsed = parseChainConfig(configYaml, args.chainId);
+    if (!parsed) throw new Error(`chain ${args.chainId} not found in ${args.config}`);
+    // the handlers skip blacklisted contracts (ensureContract): no rows or events are expected for them
+    const chain = withoutBlacklisted(parsed, args.chainId);
 
     const schemaDb = createDb(config, args.schema, args.chainId);
     const progress = await loadProgress(schemaDb);

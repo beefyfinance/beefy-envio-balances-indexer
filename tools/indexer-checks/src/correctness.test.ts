@@ -28,6 +28,7 @@ import {
     psqlCopyArgs,
     result,
     sampleSizes,
+    withoutBlacklisted,
 } from './correctness.ts';
 import { pgSql, pgValue } from './lib/pgSql.ts';
 
@@ -150,6 +151,19 @@ describe('parseChainConfig', () => {
         });
         expect(parseChainConfig(yaml, 1)?.contracts).toHaveLength(1);
         expect(parseChainConfig(yaml, 56)).toBeUndefined();
+    });
+
+    it('drops the contracts the indexer blacklists, as its handlers skip them', () => {
+        const chain = {
+            startBlock: 1n,
+            contracts: [
+                { name: 'ClassicBoost', address: '0x453d4ba9a2d594314df88564248497f7d74d6b2c' },
+                { name: 'ClassicBoost', address: '0x0d5761d9181c7745855fc985f646a842eb254eb9' },
+            ],
+        };
+        expect(withoutBlacklisted(chain, 56).contracts).toEqual([chain.contracts[1]]);
+        // blacklist entries are per chain
+        expect(withoutBlacklisted(chain, 1).contracts).toEqual(chain.contracts);
     });
 
     it('collects the handled event topics', () => {

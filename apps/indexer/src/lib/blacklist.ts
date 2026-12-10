@@ -1,4 +1,3 @@
-import type { EvmChainId } from 'envio';
 import * as R from 'remeda';
 
 import { asHex } from './hex';
@@ -339,5 +338,5 @@ const toLookup = (entries: ReadonlyArray<{ chainId: number; address: string }>) 
 
 const vaultBlacklist = toLookup(rawVaultBlacklist);
 
-export const isVaultBlacklisted = (chainId: EvmChainId, address: string): boolean =>
+export const isVaultBlacklisted = (chainId: number, address: string): boolean =>
     vaultBlacklist[chainId]?.has(asHex(address)) ?? false;
