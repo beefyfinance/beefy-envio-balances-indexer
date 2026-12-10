@@ -3,30 +3,11 @@
 # config.yaml cut to these chains, RPC-only sync, its own Postgres schema and ClickHouse database.
 #
 # Usage, from apps/indexer: scripts/full-scale-test.sh [envio start options, e.g. -r]
-# Needs NODEREAL_RPC_URL_<chainId> per chain (the NodeReal dashboard's URLs), in the environment or apps/indexer/.env.
-# Variables already in the environment win over .env, as they do for envio.
+# The RPCs are the ENVIO_RPC_URL_<chainId> of apps/indexer/.env, as for any run: put the NodeReal URLs there.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CHAINS=(1 10 56)
-
-# a variable from the environment, else from .env (read in a subshell: nothing else of .env leaks in here)
-setting() {
-    if [ -n "${!1:-}" ]; then
-        printf '%s' "${!1}"
-    else
-        (set -a && . ./.env >/dev/null 2>&1 && printf '%s' "${!1:-}")
-    fi
-}
-
-for id in "${CHAINS[@]}"; do
-    url=$(setting "NODEREAL_RPC_URL_$id")
-    if [ -z "$url" ]; then
-        echo "set NODEREAL_RPC_URL_$id in apps/indexer/.env (the NodeReal dashboard's URL for chain $id)" >&2
-        exit 1
-    fi
-    export "ENVIO_RPC_URL_$id=$url"
-done
 
 config="config.chains-$(IFS=-; echo "${CHAINS[*]}").yaml"
 node scripts/chainsConfig.ts "$(IFS=,; echo "${CHAINS[*]}")" --out "$config"

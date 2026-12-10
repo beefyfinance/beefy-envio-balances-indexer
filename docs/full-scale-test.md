@@ -19,7 +19,7 @@ In `apps/indexer/.env`:
 
 | Variable | Value |
 |---|---|
-| `NODEREAL_RPC_URL_1`, `NODEREAL_RPC_URL_10`, `NODEREAL_RPC_URL_56` | the NodeReal dashboard's URLs (archive) for each chain |
+| `ENVIO_RPC_URL_1`, `ENVIO_RPC_URL_10`, `ENVIO_RPC_URL_56` | the NodeReal dashboard's URLs (archive) for each chain |
 | `ENVIO_CLICKHOUSE_HOST` | `https://…` (Cloudflare refuses `http://` on port 443) |
 | `ENVIO_PG_HOST`, `ENVIO_PG_PORT` | the local Postgres: `localhost` and `55433` (devcontainer and `pnpm infra:start`) |
 
@@ -67,15 +67,13 @@ At the head, from `tools/indexer-checks`, with the test's database and NodeReal 
 
 ```bash
 export ENVIO_PG_SCHEMA=beefy_nodereal ENVIO_CLICKHOUSE_DATABASE=envio_dev_mrt_nodereal_1
-for chain in 1 10 56; do
-  url=NODEREAL_RPC_URL_$chain
-  pnpm correctness --chain $chain --config config.chains-1-10-56.yaml --rpc "${!url}"
-done
+for chain in 1 10 56; do pnpm correctness --chain $chain --config config.chains-1-10-56.yaml; done
 pnpm integrity --chains 1,10,56
 ```
 
-`correctness` reads `apps/indexer/.env` itself; export the NodeReal URLs first (`set -a; . ../../apps/indexer/.env; set
-+a`). Expect every check to pass; `integrity` may still list products created after the run's last block.
+`correctness` reads `apps/indexer/.env` (its `ENVIO_RPC_URL_<chain>`, so NodeReal) for what is not exported; `integrity`
+reads only the environment: export `ENVIO_CLICKHOUSE_*` first (`set -a; . ../../apps/indexer/.env; set +a`, then the
+line above). Expect every check to pass; `integrity` may still list products created after the run's last block.
 
 ## Cleanup
 
