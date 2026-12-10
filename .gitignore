@@ -49,4 +49,6 @@ coverage/
 # local editor, OS and agent files
 .DS_Store
 .cursor/
-.claude/
+
+.cc-writes
+
