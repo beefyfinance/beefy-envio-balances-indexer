@@ -27,7 +27,7 @@ docs/               Architecture and Envio reference notes
 ```
 
 Start with [docs/architecture.md](docs/architecture.md) (what is indexed, the timeline and its prices, versions, the public
-API and its caching) and the [indexer README](apps/indexer/README.md). Deploying: [docs/deploy-envio-cloud.md](docs/deploy-envio-cloud.md).
+API and its caching) and the [indexer README](apps/indexer/README.md). Deploying: [docs/deploy-envio-cloud.md](docs/deploy-envio-cloud.md); testing at full scale first: [docs/full-scale-test.md](docs/full-scale-test.md).
 
 ## Architecture
 

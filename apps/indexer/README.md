@@ -115,6 +115,8 @@ their own.
 ## Other scripts
 
 - `pnpm format` (repo root): oxfmt over the whole repo (the only format command).
+- `pnpm chains-config 1,10,56`: a copy of config.yaml with only those chains (`envio start --config <copy>`), for
+  test runs such as the [full-scale test](../../docs/full-scale-test.md).
 - `pnpm db:console`, `pnpm db:console:clickhouse`: database shells for the local Docker setup.
 - `pnpm stop`: delete the local Docker environment (including the effect cache, unless dumped).
 - `pnpm run deploy` (repo root): fast-forward the `prod` branch to `origin/main` and push it.

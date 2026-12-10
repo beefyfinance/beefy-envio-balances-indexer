@@ -36,6 +36,8 @@ cache
 .env
 .envio
 networks_config.yaml
+# copies of apps/indexer/config.yaml with some chains (pnpm chains-config)
+apps/indexer/config.*.yaml
 *.log
 
 existing-apis

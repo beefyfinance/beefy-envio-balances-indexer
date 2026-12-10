@@ -16,6 +16,7 @@
     "test:lint": "oxlint -c ../../.oxlintrc.json",
     "test:watch": "vitest watch --reporter=verbose",
     "known-contracts": "node --env-file=.env scripts/knownContracts.ts",
+    "chains-config": "node scripts/chainsConfig.ts",
     "rpc-pacer": "node scripts/rpcPacer.ts",
     "db:console": "PGPASSWORD=testing psql -h localhost -p ${ENVIO_PG_PORT:-55433} -U postgres -d envio-dev",
     "db:console:clickhouse": "docker compose -f ../../docker-compose.yml exec clickhouse clickhouse-client"
