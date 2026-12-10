@@ -46,7 +46,6 @@ const program = createProgram({
             pipelinePassword: required('PIPELINE_PASSWORD', config.pipelinePassword),
             apiPassword: required('API_PASSWORD', config.apiPassword),
             envioDatabasePrefix: prefix ?? schema.envioDatabasePrefix,
-            ...(config.indexerUser === undefined ? {} : { indexerUser: config.indexerUser }),
         })) {
             await client.command(statement);
         }

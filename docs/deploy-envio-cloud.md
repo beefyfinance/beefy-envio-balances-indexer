@@ -13,9 +13,9 @@ Settled:
 - **Processes.** Assume one worker process per chain, so the cross-chain clamp of
   [multi-process](envio-notes.md#multi-process) does not apply and our `ENVIO_PG_MAX_CONNECTIONS` is not used.
 - **Row cap.** Assume Envio does not pass `?max_rows_to_read=0` from `ENVIO_CLICKHOUSE_HOST` to ClickHouse. The cap is
-  lifted on the server instead: `INDEXER_USER=<the indexer's user> access` (the `packages/clickhouse` CLI, as an
-  administrator) gives that user a profile with `max_rows_to_read = 0`, in place of its own settings
-  ([Restart past 1M rows](envio-notes.md#running)).
+  lifted on the indexer's ClickHouse user instead, by whatever manages databarn's access: on databarn it comes from the
+  shared `envio_profile`, and `ALTER USER <the indexer's user> MODIFY SETTING max_rows_to_read = 0` overrides it for
+  that user alone, keeping the profile ([Restart past 1M rows](envio-notes.md#running)).
 
 Still open: the Node version of the build (Node 24+, we develop on 26; UNVERIFIED whether it is pinned).
 

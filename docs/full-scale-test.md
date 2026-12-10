@@ -30,9 +30,11 @@ The launcher picks the schema (`beefy_nodereal`) and the database (`envio_dev_mr
 `FULL_SCALE_PG_SCHEMA` and `FULL_SCALE_CLICKHOUSE_DATABASE`. The indexer's ClickHouse user may create databases
 matching `envio_dev_mrt_*` only.
 
-Lift the row cap before the restart: as a ClickHouse administrator, `INDEXER_USER=<the indexer's user> node src/cli.ts
-access` in `packages/clickhouse` ([deploy-envio-cloud.md](deploy-envio-cloud.md#before-the-first-deployment)). Without
-it, the restart fails once the chains hold more than 1M rows, which is a finding too.
+Lift the row cap before the restart: `ALTER USER <the indexer's user> MODIFY SETTING max_rows_to_read = 0`, as a
+ClickHouse administrator ([deploy-envio-cloud.md](deploy-envio-cloud.md#before-the-first-deployment)). Without it, the
+restart fails once the chains hold more than 1M rows, which is a finding too. Its profile also caps `max_result_rows`
+(100 000), `max_execution_time` (120 s) and `max_partitions_per_insert_block` (100), the last two as `MAX` constraints:
+watch the run's errors for them.
 
 Probe each URL before the first run ([Choosing an RPC](envio-notes.md#rpc-sync-cost-model)): `eth_chainId`,
 `eth_getLogs` at the start block with the chain's static addresses, a full old block, an old transaction and an

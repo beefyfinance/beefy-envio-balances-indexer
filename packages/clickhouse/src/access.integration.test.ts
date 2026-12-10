@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 
 import * as R from 'remeda';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -24,7 +24,7 @@ const url = integrationClickhouseUrl();
 const admin = createClickhouseClient({ url: url ?? 'http://localhost:0', username: 'default', password: '' });
 
 const suffix = randomUUID().replaceAll('-', '').slice(0, 8);
-const users = { pipeline: `pipe_${suffix}`, api: `api_${suffix}`, indexer: `idx_${suffix}` };
+const users = { pipeline: `pipe_${suffix}`, api: `api_${suffix}` };
 // characters that would end a quoted string or a statement: they travel hashed, as a parameter (no line break: the
 // password also travels in an HTTP header)
 const secrets = { pipeline: `pipeline'-${suffix}-"secret";--{x}`, api: `api\\-${suffix}-\`secret\`;0002` };
@@ -53,20 +53,12 @@ const as = (name: 'pipeline' | 'api') =>
 
 describe.skipIf(url === undefined)('access', () => {
     beforeAll(async () => {
-        // the indexer's user exists before `access` (Envio's grants are not ours), with a row cap like databarn's
-        const salt = randomBytes(16).toString('hex');
-        const hash = createHash('sha256').update(`indexer-${suffix}-secret${salt}`, 'utf8').digest('hex');
-        await admin.command(
-            sql`CREATE USER ${ident(users.indexer)} IDENTIFIED WITH sha256_hash BY ${param('String', hash)} SALT ${param('String', salt)}
-    SETTINGS max_rows_to_read = 1000000`
-        );
         for (const statement of accessStatements(schema, {
             pipelineUser: users.pipeline,
             apiUser: users.api,
             pipelinePassword: secrets.pipeline,
             apiPassword: secrets.api,
             envioDatabasePrefix: envioPrefix,
-            indexerUser: users.indexer,
         })) {
             await admin.command(statement);
         }
@@ -116,7 +108,7 @@ describe.skipIf(url === undefined)('access', () => {
         for (const name of [raw1, raw2, schema.database, priceDatabase])
             await admin.command(sql`DROP DATABASE IF EXISTS ${ident(name)}`);
         for (const user of R.values(users)) await admin.command(sql`DROP USER IF EXISTS ${ident(user)}`);
-        for (const profile of [`${users.pipeline}_profile`, `${users.api}_profile`, `${users.indexer}_profile`]) {
+        for (const profile of [`${users.pipeline}_profile`, `${users.api}_profile`]) {
             await admin.command(sql`DROP SETTINGS PROFILE IF EXISTS ${ident(profile)}`);
         }
         await admin.command(sql`DROP QUOTA IF EXISTS ${ident(`${users.api}_quota`)}`);
@@ -143,22 +135,6 @@ describe.skipIf(url === undefined)('access', () => {
         await expect(pipeline.query(sql`SELECT 1`, { settings: { max_memory_usage: 9_000_000_000 } })).rejects.toThrow(
             /max_memory_usage/
         );
-    });
-
-    it('gives the indexer user a profile without a row cap, in place of its own settings', async () => {
-        const elements = await admin.query<{
-            setting_name: string | null;
-            value: string | null;
-            inherit_profile: string | null;
-        }>(
-            sql`SELECT setting_name, value, inherit_profile FROM system.settings_profile_elements
-    WHERE user_name = ${param('String', users.indexer)} OR profile_name = ${param('String', `${users.indexer}_profile`)}
-    ORDER BY setting_name NULLS FIRST`
-        );
-        expect(elements).toEqual([
-            { setting_name: null, value: null, inherit_profile: `${users.indexer}_profile` },
-            { setting_name: 'max_rows_to_read', value: '0', inherit_profile: null },
-        ]);
     });
 
     it('gives the API user the views and nothing else, and no way to raise its limits', async () => {
